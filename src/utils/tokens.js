@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
@@ -15,4 +16,8 @@ export function createRefreshToken(user) {
         env.jwtRefreshSecret,
         { expiresIn: "7d" }
     );
+}
+
+export function hashToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
 }

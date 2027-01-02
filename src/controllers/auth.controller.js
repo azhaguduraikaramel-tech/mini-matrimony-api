@@ -1,5 +1,5 @@
 import { registerSchema, loginSchema } from "../validators/auth.schema.js";
-import { registerUser, loginUser } from "../services/auth.service.js";
+import { registerUser, loginUser, refreshAccessToken, logoutUser } from "../services/auth.service.js";
 
 export async function register(req, res) {
     const result = registerSchema.safeParse(req.body);
@@ -37,4 +37,27 @@ export async function login(req, res) {
     });
 
     res.status(200).json({ user, accessToken });
+}
+
+export async function refresh(req, res) {
+    const token = req.cookies.refreshToken;
+
+    if (!token) {
+        return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const accessToken = await refreshAccessToken(token);
+
+    res.status(200).json({ accessToken });
+}
+
+export async function logout(req, res) {
+    const token = req.cookies.refreshToken;
+
+    if (token) {
+        await logoutUser(token);
+    }
+
+    res.clearCookie("refreshToken", { path: "/api/auth" });
+    res.status(204).end();
 }
