@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import pool from "../config/db.js";
+import { isLocked, recordFailure, clearFailures } from "../utils/loginLockout.js";
 import { createAccessToken, createRefreshToken, hashToken } from "../utils/tokens.js";
 
 const DUMMY_HASH = await bcrypt.hash("dummy-password", 10);
@@ -27,6 +28,12 @@ export async function registerUser({ name, email, password }) {
 }
 
 export async function loginUser({ email, password }) {
+    if (isLocked(email)) {
+        const err = new Error("Account temporarily locked, try again later");
+        err.status = 429;
+        throw err;
+    }
+
     const [rows] = await pool.execute(
         "SELECT id, name, email, password_hash, role FROM users WHERE email = ?",
         [email]
@@ -39,10 +46,13 @@ export async function loginUser({ email, password }) {
     );
 
     if (!user || !passwordOk) {
+        recordFailure(email);
         const err = new Error("Invalid email or password");
         err.status = 401;
         throw err;
     }
+
+    clearFailures(email);
 
     const accessToken = createAccessToken(user);
     const refreshToken = createRefreshToken(user);
