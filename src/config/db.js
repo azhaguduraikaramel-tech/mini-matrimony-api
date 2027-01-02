@@ -6,6 +6,7 @@ const pool = mysql.createPool({
     user: env.dbUser,
     password: env.dbPass,
     database: env.dbName,
+    allowPublicKeyRetrieval: env.dbHost === "localhost",
     connectionLimit: 10
 });
 
